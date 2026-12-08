@@ -1,0 +1,66 @@
+import { Link, NavLink } from "react-router";
+import { ClipboardList, LayoutDashboard, LogOut, Settings, ShieldCheck, Users, X } from "lucide-react";
+import userflowLogo from "../../assets/userflow-logo.png";
+
+const items = [
+  { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard, end: true },
+  { label: "Users", to: "/dashboard/users", icon: Users },
+  { label: "Roles", to: "/dashboard/roles", icon: ShieldCheck },
+  { label: "Activity Logs", to: "/dashboard/activity", icon: ClipboardList },
+  { label: "Settings", to: "/dashboard/settings", icon: Settings },
+];
+
+type SidebarProps = { open: boolean; onClose: () => void };
+
+function Sidebar({ open, onClose }: SidebarProps) {
+  return (
+    <>
+      {/* Dark overlay behind the sidebar on mobile */}
+      {open && <div onClick={onClose} className="fixed inset-0 z-40 bg-black/30 lg:hidden" aria-hidden />}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-gray-200 bg-white p-4 transition-transform duration-200 lg:translate-x-0 ${
+          open ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="flex items-center justify-between px-2 pt-2">
+          <Link to="/" className="h-10 overflow-hidden">
+            <img src={userflowLogo} alt="UserFlow" className="h-12 w-auto" />
+          </Link>
+          <button onClick={onClose} aria-label="Close menu" className="rounded-full p-2 text-gray-500 hover:bg-gray-100 lg:hidden">
+            <X size={20} />
+          </button>
+        </div>
+
+        <nav className="mt-8 flex flex-1 flex-col gap-1">
+          {items.map(({ label, to, icon: Icon, end }) => (
+            <NavLink
+              key={label}
+              to={to}
+              end={end}
+              onClick={onClose}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
+                  isActive ? "bg-blue-200 text-blue-600" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                }`
+              }
+            >
+              <Icon size={20} />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <Link
+          to="/login"
+          className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-gray-600 transition-colors hover:bg-red-50 hover:text-red-600"
+        >
+          <LogOut size={20} />
+          Log out
+        </Link>
+      </aside>
+    </>
+  );
+}
+
+export default Sidebar;
