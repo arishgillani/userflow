@@ -2,12 +2,12 @@ import type { Role, Status } from "../../types/user";
 
 const statusStyles: Record<Status, string> = {
   Active: "bg-green-200 text-green-700",
-  Pending: "bg-purple-200 text-purple-500",
+  Pending: "bg-yellow-100 text-yellow-700",
   Suspended: "bg-red-200 text-red-500",
 };
 
 const roleStyles: Record<Role, string> = {
-  Admin: "bg-yellow-100 text-yellow-700",
+  Admin: "bg-purple-200 text-purple-500",
   Editor: "bg-blue-100 text-blue-700",
   Viewer: "bg-gray-200 text-gray-700",
 };  

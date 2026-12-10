@@ -1,4 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
+import Field, { inputClass } from "./Field";
 import Modal from "./Modal";
 import { roles, statuses, type Role, type Status, type User } from "../../types/user";
 
@@ -9,19 +10,6 @@ type UserModalProps = {
   onSave: (data: UserFormData) => void;
   onClose: () => void;
 };
-
-const inputClass =
-  "w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100";
-
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-semibold text-gray-800">{label}</span>
-      {children}
-      {error && <span className="mt-1.5 block text-xs font-medium text-red-600">{error}</span>}
-    </label>
-  );
-}
 
 function UserModal({ user, onSave, onClose }: UserModalProps) {
   const [name, setName] = useState(user?.name ?? "");

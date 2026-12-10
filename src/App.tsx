@@ -5,8 +5,11 @@ import Signup from "./pages/Signup";
 import ScrollToHash from "./components/ScrollToHash";
 import DashboardLayout from "./layouts/DashboardLayout";
 import Overview from "./pages/dashboard/Overview";
-import ComingSoon from "./pages/dashboard/ComingSoon";
 import Users from "./components/dashboard/Users";
+import Roles from "./pages/dashboard/Roles";
+import ActivityLogs from "./pages/dashboard/ActivityLogs";
+import Settings from "./components/dashboard/Settings";
+
 function App() {
   return (
     <BrowserRouter>
@@ -19,9 +22,9 @@ function App() {
         <Route path="/dashboard" element={<DashboardLayout />}>
           <Route index element={<Overview />} />
           <Route path="users" element={<Users />} />
-          <Route path="roles" element={<ComingSoon title="Roles" />} />
-          <Route path="activity" element={<ComingSoon title="Activity Logs" />} />
-          <Route path="settings" element={<ComingSoon title="Settings" />} />
+          <Route path="roles" element={<Roles />} />
+          <Route path="activity" element={<ActivityLogs />} />
+          <Route path="settings" element={<Settings />} />
         </Route>
       </Routes>
     </BrowserRouter>

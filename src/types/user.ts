@@ -12,3 +12,24 @@ export type User = {
   status: Status;
   joined: string; 
 };
+
+export const logActions = [
+  "Signed in",
+  "Created user",
+  "Updated user",
+  "Deleted user",
+  "Changed role",
+  "Suspended user",
+  "Updated settings",
+] as const;
+
+export type LogAction = (typeof logActions)[number];
+
+export type ActivityLog = {
+  id: string;
+  actor: string;
+  action: LogAction;
+  target: string | null; // who or what was affected
+  detail?: string;
+  at: string; // ISO timestamp
+};

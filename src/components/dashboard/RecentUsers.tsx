@@ -4,7 +4,7 @@ import { recentUsers, type Status } from "../../data/mock";
 
 const badge: Record<Status, string> = {
   Active: "bg-green-200 text-green-700",
-  Pending: "bg-purple-200 text-purple-500",
+  Pending: "bg-yellow-100 text-yellow-700",
   Suspended: "bg-red-200 text-red-500",
 };
 
