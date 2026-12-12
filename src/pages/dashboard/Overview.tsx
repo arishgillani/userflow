@@ -3,6 +3,8 @@ import StatCard from "../../components/dashboard/StatCard";
 import RecentUsers from "../../components/dashboard/RecentUsers";
 import { GrowthChart } from "../../components/dashboard/Charts";
 import { growth } from "../../data/mock";
+import { useAuth } from "../../context/authContext";
+import { displayName } from "../../lib/userDisplay";
 
 function greeting() {
   const h = new Date().getHours();
@@ -12,9 +14,12 @@ function greeting() {
 }
 
 function Overview() {
+  const { user } = useAuth();
+  const firstName = displayName(user).split(" ")[0];
+  
   return (
     <div className="mx-auto max-w-7xl">
-      <p className="text-sm text-gray-500">Hi, Arish</p>
+      <p className="text-sm text-gray-500">Hi, {firstName}</p>
       <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{greeting()}!</h1>
       <p className="mt-2 flex items-center gap-2 text-sm text-gray-600">
         <AlertCircle size={16} className="text-red-500" />

@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router";
-import { ArrowRight, CheckCircle2, Lock, Mail, User } from "lucide-react";
+import { Link, useNavigate } from "react-router";
+import { AlertCircle, ArrowRight, Loader2, Lock, Mail, User } from "lucide-react";
 import AuthLayout from "../components/AuthLayout";
 import InputField from "../components/InputField";
+import { supabase } from "../lib/supabase";
 
 type Errors = {
   name?: string;
@@ -13,17 +14,19 @@ type Errors = {
 };
 
 function Signup() {
+  const navigate = useNavigate();
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "" });
   const [terms, setTerms] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
+  const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
 
   const update = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setFormError("");
     const next: Errors = {};
     if (form.name.trim().length < 2) next.name = "Enter your full name.";
     if (!/^\S+@\S+\.\S+$/.test(form.email)) next.email = "Enter a valid email address.";
@@ -33,12 +36,24 @@ function Signup() {
     setErrors(next);
     if (Object.keys(next).length) return;
 
-    // TODO: replace with a real API call
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setSuccess(true);
-    }, 900);
+    const { data, error } = await supabase.auth.signUp({
+      email: form.email,
+      password: form.password,
+      options: { data: { full_name: form.name.trim() } },
+    });
+    setLoading(false);
+
+    if (error) {
+      setFormError(error.message);
+      return;
+    }
+    
+    if (data.session) {
+      navigate("/dashboard");
+    } else {
+      setFormError("Account created. Please check your email to confirm it, then sign in.");
+    }
   };
 
   return (
@@ -117,21 +132,29 @@ function Signup() {
           {errors.terms && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.terms}</p>}
         </div>
 
+        {formError && (
+          <p role="alert" className="flex items-center gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+            <AlertCircle size={18} className="shrink-0" />
+            {formError}
+          </p>
+        )}
+
         <button
           type="submit"
           disabled={loading}
           className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition-all hover:-translate-y-0.5 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0"
         >
-          {loading ? "Creating account..." : "Create Account"}
-          {!loading && <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />}
+          {loading ? (
+            <>
+              <Loader2 size={16} className="animate-spin" /> Creating account...
+            </>
+          ) : (
+            <>
+              Create Account
+              <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+            </>
+          )}
         </button>
-
-        {success && (
-          <p className="flex items-center gap-2 rounded-2xl bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
-            <CheckCircle2 size={18} />
-            Account created (demo). Connect your backend to continue.
-          </p>
-        )}
       </form>
     </AuthLayout>
   );

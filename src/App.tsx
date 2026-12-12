@@ -3,30 +3,41 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ScrollToHash from "./components/ScrollToHash";
+import AuthProvider from "./context/AuthProvider";
+import { ProtectedRoute, PublicOnlyRoute } from "./components/RouteGuards";
 import DashboardLayout from "./layouts/DashboardLayout";
 import Overview from "./pages/dashboard/Overview";
-import Users from "./components/dashboard/Users";
+import Users from "./pages/dashboard/Users";
 import Roles from "./pages/dashboard/Roles";
 import ActivityLogs from "./pages/dashboard/ActivityLogs";
-import Settings from "./components/dashboard/Settings";
+import Settings from "./pages/dashboard/Settings";
 
 function App() {
   return (
     <BrowserRouter>
-      <ScrollToHash />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
+      <AuthProvider>
+        <ScrollToHash />
+        <Routes>
+          <Route path="/" element={<Home />} />
 
-        <Route path="/dashboard" element={<DashboardLayout />}>
-          <Route index element={<Overview />} />
-          <Route path="users" element={<Users />} />
-          <Route path="roles" element={<Roles />} />
-          <Route path="activity" element={<ActivityLogs />} />
-          <Route path="settings" element={<Settings />} />
-        </Route>
-      </Routes>
+          {/* Only for logged-out visitors */}
+          <Route element={<PublicOnlyRoute />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+          </Route>
+
+          {/* Only for logged-in users */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<DashboardLayout />}>
+              <Route index element={<Overview />} />
+              <Route path="users" element={<Users />} />
+              <Route path="roles" element={<Roles />} />
+              <Route path="activity" element={<ActivityLogs />} />
+              <Route path="settings" element={<Settings />} />
+            </Route>
+          </Route>
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

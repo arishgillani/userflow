@@ -29,7 +29,17 @@ export type ActivityLog = {
   id: string;
   actor: string;
   action: LogAction;
-  target: string | null; // who or what was affected
+  target: string | null; 
   detail?: string;
-  at: string; // ISO timestamp
+  at: string; 
+};
+
+// A row from the "profiles" table in Supabase
+export type Profile = {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  role: Role;
+  status: Status;
+  created_at: string;
 };

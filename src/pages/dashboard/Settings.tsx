@@ -5,7 +5,8 @@ import Field, { inputClass } from "../../components/dashboard/Field";
 import Modal from "../../components/dashboard/Modal";
 import Switch from "../../components/dashboard/Switch";
 import { RoleBadge } from "../../components/dashboard/StatusBadge";
-import { currentUser } from "../../data/mock";
+import { useAuth } from "../../context/authContext";
+import { displayName, initials } from "../../lib/userDisplay";
 
 const notificationOptions = [
   { key: "signups", label: "New user sign-ups", description: "Get an email when someone creates an account" },
@@ -84,9 +85,12 @@ function PasswordField({ label, value, onChange, error, autoComplete }: Password
 function Settings() {
   const navigate = useNavigate();
 
+  const { user, profile, signOut } = useAuth();
+  const role = profile?.role ?? "Viewer";
+
   // Profile
-  const [name, setName] = useState(currentUser.name);
-  const [email, setEmail] = useState(currentUser.email);
+  const [name, setName] = useState(displayName(user));
+  const [email, setEmail] = useState(user?.email ?? "");
   const [profileErrors, setProfileErrors] = useState<{ name?: string; email?: string }>({});
   const [profileSaved, flashProfile] = useFlash();
 
@@ -125,7 +129,7 @@ function Settings() {
   const [loggedOut, flashLogout] = useFlash();
 
   return (
-    <div className="ml-40 max-w-3xl">
+    <div className="max-w-3xl lg:ml-40">
       <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Settings</h1>
       <p className="mt-1 text-sm text-gray-600">Manage your account and preferences.</p>
 
@@ -134,11 +138,11 @@ function Settings() {
         <Card icon={User} title="Profile" description="Your personal information.">
           <div className="mb-6 flex items-center gap-4">
             <span className="flex h-16 w-16 items-center justify-center rounded-full bg-blue-600 text-xl font-bold text-white">
-              {name.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase() || "?"}
+              {initials(name)}
             </span>
             <div>
               <p className="font-semibold">{name || "Your name"}</p>
-              <div className="mt-1"><RoleBadge role={currentUser.role} /></div>
+              <div className="mt-1"><RoleBadge role={role}/></div>
             </div>
           </div>
 
@@ -152,7 +156,7 @@ function Settings() {
               </Field>
             </div>
             <Field label="Role">
-              <input value={currentUser.role} disabled className={inputClass} />
+              <input value={role} disabled className={inputClass} />
             </Field>
             <div className="flex items-center gap-4">
               <button type="submit" className={primaryButton}>Save changes</button>
@@ -227,7 +231,12 @@ function Settings() {
             <button onClick={() => setConfirmDelete(false)} className="rounded-xl border cursor-pointer border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-200">
               Cancel
             </button>
-            <button onClick={() => navigate("/signup")} className="rounded-xl cursor-pointer bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700">
+            <button
+              onClick={async () => {
+                await signOut();
+                navigate("/signup");
+              }}
+              className="rounded-xl cursor-pointer bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700">
               Delete my account
             </button>
           </div>

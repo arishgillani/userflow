@@ -1,6 +1,7 @@
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useNavigate } from "react-router";
 import { ClipboardList, LayoutDashboard, LogOut, Settings, ShieldCheck, Users, X } from "lucide-react";
 import userflowLogo from "../../assets/userflow-logo.png";
+import { useAuth } from "../../context/authContext";
 
 const items = [
   { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard, end: true },
@@ -13,15 +14,21 @@ const items = [
 type SidebarProps = { open: boolean; onClose: () => void };
 
 function Sidebar({ open, onClose }: SidebarProps) {
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate("/login");
+  };
   return (
     <>
       {/* Dark overlay behind the sidebar on mobile */}
       {open && <div onClick={onClose} className="fixed inset-0 z-40 bg-black/30 lg:hidden" aria-hidden />}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-gray-200 bg-white p-4 transition-transform duration-200 lg:translate-x-0 ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-gray-200 bg-white p-4 transition-transform duration-200 lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"
+          }`}
       >
         <div className="flex items-center justify-between px-2 pt-2">
           <Link to="/" className="h-10 overflow-hidden">
@@ -40,8 +47,7 @@ function Sidebar({ open, onClose }: SidebarProps) {
               end={end}
               onClick={onClose}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
-                  isActive ? "bg-blue-200 text-blue-600" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${isActive ? "bg-blue-200 text-blue-600" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                 }`
               }
             >
@@ -51,13 +57,13 @@ function Sidebar({ open, onClose }: SidebarProps) {
           ))}
         </nav>
 
-        <Link
-          to="/login"
+        <button
+          onClick={handleLogout}
           className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-gray-600 transition-colors hover:bg-red-50 hover:text-red-600"
         >
           <LogOut size={20} />
           Log out
-        </Link>
+        </button>
       </aside>
     </>
   );
