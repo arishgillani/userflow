@@ -14,7 +14,8 @@ const items = [
 type SidebarProps = { open: boolean; onClose: () => void };
 
 function Sidebar({ open, onClose }: SidebarProps) {
-  const { signOut } = useAuth();
+  const { signOut, profile } = useAuth();
+  const visibleItems = items.filter((i) => i.to !== "/dashboard/activity" || profile?.role !== "Viewer");
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -40,7 +41,7 @@ function Sidebar({ open, onClose }: SidebarProps) {
         </div>
 
         <nav className="mt-8 flex flex-1 flex-col gap-1">
-          {items.map(({ label, to, icon: Icon, end }) => (
+          {visibleItems.map(({ label, to, icon: Icon, end }) => (
             <NavLink
               key={label}
               to={to}

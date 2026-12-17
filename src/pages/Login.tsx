@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { AlertCircle, ArrowRight, Loader2, Lock, Mail } from "lucide-react";
 import AuthLayout from "../components/AuthLayout";
 import InputField from "../components/InputField";
@@ -7,6 +7,8 @@ import { supabase } from "../lib/supabase";
 
 function Login() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const wasSuspended = params.get("suspended") === "1";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
@@ -27,7 +29,8 @@ function Login() {
     setLoading(false);
 
     if (error) {
-      setFormError(error.message);
+      const banned = error.code === "user_banned" || /banned/i.test(error.message);
+      setFormError(banned ? "This account has been suspended. Please contact an administrator." : error.message);
       return;
     }
     navigate("/dashboard");
@@ -74,6 +77,13 @@ function Login() {
             Forgot password?
           </a>
         </div>
+
+        {wasSuspended && !formError && (
+          <p role="alert" className="flex items-center gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
+            <AlertCircle size={18} className="shrink-0" />
+            Your account has been suspended. Please contact an administrator.
+          </p>
+        )}
 
         {formError && (
           <p role="alert" className="flex items-center gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">

@@ -1,32 +1,80 @@
-import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2, UserX } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AlertCircle, ChevronLeft, ChevronRight, Loader2, Pencil, Search, Trash2, UserX } from "lucide-react";
 import Modal from "../../components/dashboard/Modal";
-import UserModal, { type UserFormData } from "../../components/dashboard/UserModal";
+import UserModal, { type UserChanges } from "../../components/dashboard/UserModal";
 import { RoleBadge, StatusBadge } from "../../components/dashboard/StatusBadge";
-import { users as initialUsers } from "../../data/mock";
-import { roles, statuses, type User } from "../../types/user";
+import { useAuth } from "../../context/authContext";
+import { supabase } from "../../lib/supabase";
+import { roles, statuses, type Profile, type User } from "../../types/user";
 
 const PAGE_SIZE = 8;
 
-type ModalState = { mode: "add" } | { mode: "edit"; user: User } | null;
+const toUser = (p: Profile): User => ({
+  id: p.id,
+  name: p.full_name || p.email || "Unknown",
+  email: p.email ?? "",
+  role: p.role,
+  status: p.status,
+  joined: p.created_at,
+});
 
 const initials = (name: string) =>
-  name.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+  name.split(" ").filter(Boolean).map((p) => p[0]).join("").slice(0, 2).toUpperCase() || "?";
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 const filterClass =
-  "rounded-xl border border-gray-200 cursor-pointer bg-white px-4 py-2.5 text-sm font-medium text-gray-700 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100";
+  "rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100";
 
 function Users() {
-  const [users, setUsers] = useState<User[]>(initialUsers);
+  const { user: me, profile } = useAuth();
+  const isAdmin = profile?.role === "Admin";
+  const isEditor = profile?.role === "Editor";
+  const canManage = isAdmin || isEditor;
+  const canEdit = (u: User) => isAdmin || (isEditor && u.role !== "Admin" && u.id !== me?.id);
+
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [page, setPage] = useState(1);
-  const [modal, setModal] = useState<ModalState>(null);
+
+  const [editing, setEditing] = useState<User | null>(null);
   const [toDelete, setToDelete] = useState<User | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  // Load every profile from Supabase
+  useEffect(() => {
+    let cancelled = false;
+    supabase
+      .from("profiles")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) {
+          setLoadError(error.message);
+        } else {
+          setLoadError("");
+          setUsers((data as Profile[]).map(toUser));
+        }
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  const retry = () => {
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -42,19 +90,43 @@ function Users() {
   const current = Math.min(page, totalPages);
   const pageItems = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
 
-  const handleSave = (data: UserFormData) => {
-    if (modal?.mode === "edit") {
-      const id = modal.user.id;
-      setUsers((list) => list.map((u) => (u.id === id ? { ...u, ...data } : u)));
-    } else {
-      const newUser: User = { id: crypto.randomUUID(), joined: new Date().toISOString().slice(0, 10), ...data };
-      setUsers((list) => [newUser, ...list]);
+  // Save a role / status change
+  const handleSave = async (changes: UserChanges): Promise<string | null> => {
+    if (!editing) return null;
+
+    // Only send the fields that actually changed
+    const payload: Partial<UserChanges> = {};
+    if (changes.role !== editing.role) payload.role = changes.role;
+    if (changes.status !== editing.status) payload.status = changes.status;
+    if (Object.keys(payload).length === 0) {
+      setEditing(null);
+      return null;
     }
-    setModal(null);
+
+    const { data, error } = await supabase.from("profiles").update(payload).eq("id", editing.id).select();
+    if (error) return error.message;
+
+    if (!data || data.length === 0) return "You don't have permission to change this user.";
+    setUsers((list) => list.map((u) => (u.id === editing.id ? { ...u, ...payload } : u)));
+    setEditing(null);
+    return null;
   };
 
-  const confirmDelete = () => {
-    if (toDelete) setUsers((list) => list.filter((u) => u.id !== toDelete.id));
+  const askDelete = (u: User) => {
+    setDeleteError("");
+    setToDelete(u);
+  };
+
+  const confirmDelete = async () => {
+    if (!toDelete) return;
+    setDeleting(true);
+    const { error } = await supabase.rpc("admin_delete_user", { target: toDelete.id });
+    setDeleting(false);
+    if (error) {
+      setDeleteError(error.message);
+      return;
+    }
+    setUsers((list) => list.filter((u) => u.id !== toDelete.id));
     setToDelete(null);
   };
 
@@ -66,17 +138,13 @@ function Users() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Users</h1>
-          <p className="mt-1 text-sm text-gray-600">{users.length} users in total</p>
-        </div>
-        <button
-          onClick={() => setModal({ mode: "add" })}
-          className="flex items-center cursor-pointer gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
-        >
-          <Plus size={18} /> Add user
-        </button>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Users</h1>
+        <p className="mt-1 text-sm text-gray-600">
+          {loading ? "Loading..." : `${users.length} users in total.`} New users appear here when they sign up.
+          {isEditor && !loading && " You can suspend or reactivate non-admin users."}
+          {!canManage && !loading && " You have read-only access."}
+        </p>
       </div>
 
       {/* Search + filters */}
@@ -103,109 +171,145 @@ function Users() {
 
       {/* Table */}
       <div className="mt-4 overflow-hidden rounded-2xl border border-gray-200 bg-white">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
-              <tr>
-                <th className="px-5 py-3 font-semibold">User</th>
-                <th className="px-5 py-3 font-semibold">Role</th>
-                <th className="px-5 py-3 font-semibold">Status</th>
-                <th className="px-5 py-3 font-semibold">Joined</th>
-                <th className="px-5 py-3 text-right font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {pageItems.map((u) => (
-                <tr key={u.id} className="transition-colors hover:bg-gray-50">
-                  <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-300 text-sm font-bold text-blue-700">
-                        {initials(u.name)}
-                      </span>
-                      <div>
-                        <p className="font-semibold">{u.name}</p>
-                        <p className="text-xs text-gray-500">{u.email}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3.5"><RoleBadge role={u.role} /></td>
-                  <td className="px-5 py-3.5"><StatusBadge status={u.status} /></td>
-                  <td className="px-5 py-3.5 text-gray-600">{formatDate(u.joined)}</td>
-                  <td className="px-5 py-3.5">
-                    <div className="flex justify-end gap-1">
-                      <button onClick={() => setModal({ mode: "edit", user: u })} aria-label={`Edit ${u.name}`} className="rounded-lg cursor-pointer p-2 text-gray-500 transition hover:bg-blue-50 hover:text-blue-600">
-                        <Pencil size={16} />
-                      </button>
-                      <button onClick={() => setToDelete(u)} aria-label={`Delete ${u.name}`} className="rounded-lg cursor-pointer p-2 text-gray-500 transition hover:bg-red-50 hover:text-red-600">
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Empty state */}
-        {filtered.length === 0 && (
-          <div className="flex flex-col items-center gap-2 px-6 py-14 text-center text-gray-500">
-            <UserX size={32} className="text-gray-400" />
-            <p className="font-semibold text-gray-700">No users found</p>
-            <p className="text-sm">Try a different search or clear the filters.</p>
+        {loading ? (
+          <div className="flex items-center justify-center gap-2 px-6 py-14 text-gray-500">
+            <Loader2 size={20} className="animate-spin text-blue-600" /> Loading users...
           </div>
-        )}
-
-        {/* Pagination */}
-        {filtered.length > 0 && (
-          <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 text-sm text-gray-600">
-            <p>
-              Showing {(current - 1) * PAGE_SIZE + 1}-{Math.min(current * PAGE_SIZE, filtered.length)} of {filtered.length}
-            </p>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setPage(current - 1)}
-                disabled={current === 1}
-                aria-label="Previous page"
-                className="rounded-lg cursor-pointer p-2 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-              >
-                <ChevronLeft size={18} />
-              </button>
-              <span className="px-2 font-medium">{current} / {totalPages}</span>
-              <button
-                onClick={() => setPage(current + 1)}
-                disabled={current === totalPages}
-                aria-label="Next page"
-                className="rounded-lg p-2 cursor-pointer hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-              >
-                <ChevronRight size={18} />
-              </button>
+        ) : loadError ? (
+          <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+            <AlertCircle size={32} className="text-red-500" />
+            <p className="font-semibold text-gray-700">Couldn't load users</p>
+            <p className="text-sm text-gray-500">{loadError}</p>
+            <button onClick={retry} className="cursor-pointer rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+              Try again
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] text-left text-sm">
+                <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
+                  <tr>
+                    <th className="px-5 py-3 font-semibold">User</th>
+                    <th className="px-5 py-3 font-semibold">Role</th>
+                    <th className="px-5 py-3 font-semibold">Status</th>
+                    <th className="px-5 py-3 font-semibold">Joined</th>
+                    {canManage && <th className="px-5 py-3 text-right font-semibold">Actions</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {pageItems.map((u) => {
+                    const isSelf = u.id === me?.id;
+                    return (
+                      <tr key={u.id} className="transition-colors hover:bg-gray-50">
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-blue-700">
+                              {initials(u.name)}
+                            </span>
+                            <div>
+                              <p className="font-semibold">
+                                {u.name} {isSelf && <span className="ml-1 text-xs font-medium text-gray-500">(you)</span>}
+                              </p>
+                              <p className="text-xs text-gray-500">{u.email}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-5 py-3.5"><RoleBadge role={u.role} /></td>
+                        <td className="px-5 py-3.5"><StatusBadge status={u.status} /></td>
+                        <td className="px-5 py-3.5 text-gray-600">{formatDate(u.joined)}</td>
+                        {canManage && (
+                          <td className="px-5 py-3.5">
+                            <div className="flex justify-end gap-1">
+                              {canEdit(u) && (
+                                <button onClick={() => setEditing(u)} aria-label={`Edit ${u.name}`} className="cursor-pointer rounded-lg p-2 text-gray-500 transition hover:bg-blue-50 hover:text-blue-600">
+                                  <Pencil size={16} />
+                                </button>
+                              )}
+                              {isAdmin && (
+                                <button
+                                  onClick={() => askDelete(u)}
+                                  disabled={isSelf}
+                                  title={isSelf ? "You can't delete your own account here" : undefined}
+                                  aria-label={`Delete ${u.name}`}
+                                  className="cursor-pointer rounded-lg p-2 text-gray-500 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-500"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          </div>
+
+            {/* Empty state */}
+            {filtered.length === 0 && (
+              <div className="flex flex-col items-center gap-2 px-6 py-14 text-center text-gray-500">
+                <UserX size={32} className="text-gray-400" />
+                <p className="font-semibold text-gray-700">No users found</p>
+                <p className="text-sm">Try a different search or clear the filters.</p>
+              </div>
+            )}
+
+            {/* Pagination */}
+            {filtered.length > 0 && (
+              <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 text-sm text-gray-600">
+                <p>
+                  Showing {(current - 1) * PAGE_SIZE + 1}-{Math.min(current * PAGE_SIZE, filtered.length)} of {filtered.length}
+                </p>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => setPage(current - 1)}
+                    disabled={current === 1}
+                    aria-label="Previous page"
+                    className="cursor-pointer rounded-lg p-2 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+                  <span className="px-2 font-medium">{current} / {totalPages}</span>
+                  <button
+                    onClick={() => setPage(current + 1)}
+                    disabled={current === totalPages}
+                    aria-label="Next page"
+                    className="cursor-pointer rounded-lg p-2 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
 
-      {/* Add / edit modal */}
-      {modal && (
-        <UserModal
-          user={modal.mode === "edit" ? modal.user : null}
-          onSave={handleSave}
-          onClose={() => setModal(null)}
-        />
+      {/* Edit modal */}
+      {editing && (
+        <UserModal user={editing} isSelf={editing.id === me?.id} canChangeRole={isAdmin} onSave={handleSave} onClose={() => setEditing(null)} />
       )}
 
       {/* Delete confirmation */}
       {toDelete && (
-        <Modal title="Delete user" onClose={() => setToDelete(null)}>
+        <Modal title="Delete user" onClose={() => !deleting && setToDelete(null)}>
           <p className="text-sm text-gray-600">
-            Are you sure you want to delete <span className="font-semibold text-gray-900">{toDelete.name}</span>? This can't be undone.
+            Are you sure you want to delete <span className="font-semibold text-gray-900">{toDelete.name}</span>? Their account will be removed and they won't be able to sign in. This can't be undone.
           </p>
+          {deleteError && (
+            <p role="alert" className="mt-4 flex items-center gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+              <AlertCircle size={16} className="shrink-0" /> {deleteError}
+            </p>
+          )}
           <div className="mt-6 flex justify-end gap-3">
-            <button onClick={() => setToDelete(null)} className="rounded-xl cursor-pointer border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-200">
+            <button onClick={() => setToDelete(null)} disabled={deleting} className="cursor-pointer rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60">
               Cancel
             </button>
-            <button onClick={confirmDelete} className="rounded-xl cursor-pointer bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700">
-              Delete
+            <button onClick={confirmDelete} disabled={deleting} className="flex cursor-pointer items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">
+              {deleting && <Loader2 size={16} className="animate-spin" />}
+              {deleting ? "Deleting..." : "Delete"}
             </button>
           </div>
         </Modal>

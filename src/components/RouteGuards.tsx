@@ -12,9 +12,12 @@ function FullPageSpinner() {
 
 // Only logged-in users can see these pages
 export function ProtectedRoute() {
-  const { session, loading } = useAuth();
-  if (loading) return <FullPageSpinner />;
-  return session ? <Outlet /> : <Navigate to="/login" replace />;
+  const { session, profile, loading, suspended } = useAuth();
+
+  // Wait while we check the login, or while a suspended user is being signed out
+  if (loading || profile?.status === "Suspended") return <FullPageSpinner />;
+  if (!session) return <Navigate to={suspended ? "/login?suspended=1" : "/login"} replace />;
+  return <Outlet />;
 }
 
 // Login and signup: logged-in users get sent straight to the dashboard

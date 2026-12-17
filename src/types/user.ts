@@ -14,13 +14,14 @@ export type User = {
 };
 
 export const logActions = [
+  "Signed up",
   "Signed in",
-  "Created user",
-  "Updated user",
-  "Deleted user",
   "Changed role",
   "Suspended user",
-  "Updated settings",
+  "Reactivated user",
+  "Changed status",
+  "Deleted user",
+  "Updated profile",
 ] as const;
 
 export type LogAction = (typeof logActions)[number];
@@ -34,7 +35,6 @@ export type ActivityLog = {
   at: string; 
 };
 
-// A row from the "profiles" table in Supabase
 export type Profile = {
   id: string;
   full_name: string | null;

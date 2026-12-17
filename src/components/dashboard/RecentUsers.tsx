@@ -1,17 +1,14 @@
 import { Link } from "react-router";
 import { ArrowRight } from "lucide-react";
-import { recentUsers, type Status } from "../../data/mock";
+import { StatusBadge } from "./StatusBadge";
+import type { Status } from "../../types/user";
 
-const badge: Record<Status, string> = {
-  Active: "bg-green-200 text-green-700",
-  Pending: "bg-yellow-100 text-yellow-700",
-  Suspended: "bg-red-200 text-red-500",
-};
+export type RecentUser = { id: string; name: string; email: string; status: Status };
 
 const initials = (name: string) =>
-  name.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+  name.split(" ").filter(Boolean).map((p) => p[0]).join("").slice(0, 2).toUpperCase() || "?";
 
-function RecentUsers() {
+function RecentUsers({ users }: { users: RecentUser[] }) {
   return (
     <div className="rounded-2xl border border-gray-200 bg-white p-5">
       <div className="flex items-center justify-between">
@@ -21,20 +18,24 @@ function RecentUsers() {
         </Link>
       </div>
 
-      <ul className="mt-4 divide-y divide-gray-100">
-        {recentUsers.map((u) => (
-          <li key={u.email} className="flex items-center gap-3 py-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-300 text-sm font-bold text-blue-700">
-              {initials(u.name)}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">{u.name}</p>
-              <p className="truncate text-xs text-gray-500">{u.email}</p>
-            </div>
-            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badge[u.status]}`}>{u.status}</span>
-          </li>
-        ))}
-      </ul>
+      {users.length === 0 ? (
+        <p className="py-8 text-center text-sm text-gray-500">No users yet.</p>
+      ) : (
+        <ul className="mt-4 divide-y divide-gray-100">
+          {users.map((u) => (
+            <li key={u.id} className="flex items-center gap-3 py-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-blue-700">
+                {initials(u.name)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{u.name}</p>
+                <p className="truncate text-xs text-gray-500">{u.email}</p>
+              </div>
+              <StatusBadge status={u.status} />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
