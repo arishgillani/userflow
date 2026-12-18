@@ -32,8 +32,8 @@ function Sidebar({ open, onClose }: SidebarProps) {
           }`}
       >
         <div className="flex items-center justify-between px-2 pt-2">
-          <Link to="/" className="h-10 overflow-hidden">
-            <img src={userflowLogo} alt="UserFlow" className="h-12 w-auto" />
+          <Link to="/dashboard" className="h-10 overflow-hidden">
+            <img src={userflowLogo} alt="UserFlow" className="h-11 w-auto" />
           </Link>
           <button onClick={onClose} aria-label="Close menu" className="rounded-full p-2 text-gray-500 hover:bg-gray-100 lg:hidden">
             <X size={20} />
@@ -60,7 +60,7 @@ function Sidebar({ open, onClose }: SidebarProps) {
 
         <button
           onClick={handleLogout}
-          className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-gray-600 transition-colors hover:bg-red-50 hover:text-red-600"
+          className="flex items-center gap-3 cursor-pointer rounded-xl px-4 py-3 text-sm font-semibold text-gray-600 transition-colors hover:bg-red-50 hover:text-red-600"
         >
           <LogOut size={20} />
           Log out

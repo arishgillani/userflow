@@ -63,7 +63,7 @@ function UserModal({ user, isSelf, canChangeRole, onSave, onClose }: UserModalPr
         )}
 
         <div className="flex justify-end gap-3 pt-2">
-          <button type="button" onClick={onClose} className="cursor-pointer rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+          <button type="button" onClick={onClose} className="cursor-pointer rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-200">
             Cancel
           </button>
           <button

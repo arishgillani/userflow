@@ -1,11 +1,12 @@
 import { useState, type ComponentType, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { Bell, CheckCircle2, Eye, EyeOff, Lock, LogOut, Trash2, User } from "lucide-react";
+import { AlertCircle, Bell, CheckCircle2, Eye, EyeOff, Loader2, Lock, LogOut, Trash2, User } from "lucide-react";
 import Field, { inputClass } from "../../components/dashboard/Field";
 import Modal from "../../components/dashboard/Modal";
 import Switch from "../../components/dashboard/Switch";
 import { RoleBadge } from "../../components/dashboard/StatusBadge";
 import { useAuth } from "../../context/authContext";
+import { supabase } from "../../lib/supabase";
 import { displayName, initials } from "../../lib/userDisplay";
 
 const notificationOptions = [
@@ -15,7 +16,10 @@ const notificationOptions = [
   { key: "product", label: "Product updates", description: "News about new UserFlow features" },
 ];
 
-const primaryButton = "rounded-xl cursor-pointer bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700";
+const defaultNotifications: Record<string, boolean> = { signups: true, weekly: true, security: true, product: false };
+
+const primaryButton =
+  "flex cursor-pointer items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60";
 
 type CardProps = { icon: ComponentType<{ size?: number }>; title: string; description: string; children: ReactNode };
 
@@ -42,6 +46,15 @@ function SavedMessage({ text }: { text: string | null }) {
     <span className="flex items-center gap-1.5 text-sm font-medium text-green-700">
       <CheckCircle2 size={16} /> {text}
     </span>
+  );
+}
+
+function ErrorMessage({ text }: { text: string }) {
+  if (!text) return null;
+  return (
+    <p role="alert" className="flex items-center gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+      <AlertCircle size={16} className="shrink-0" /> {text}
+    </p>
   );
 }
 
@@ -73,7 +86,7 @@ function PasswordField({ label, value, onChange, error, autoComplete }: Password
           type="button"
           onClick={() => setShow((s) => !s)}
           aria-label={show ? "Hide password" : "Show password"}
-          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full cursor-pointer p-1.5 text-gray-400 hover:text-blue-600"
+          className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1.5 text-gray-400 hover:text-blue-600"
         >
           {show ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
@@ -84,52 +97,136 @@ function PasswordField({ label, value, onChange, error, autoComplete }: Password
 
 function Settings() {
   const navigate = useNavigate();
-
-  const { user, profile, signOut } = useAuth();
+  const { user, profile } = useAuth();
   const role = profile?.role ?? "Viewer";
 
-  // Profile
+  // ----- Profile -----
   const [name, setName] = useState(displayName(user));
-  const [email, setEmail] = useState(user?.email ?? "");
-  const [profileErrors, setProfileErrors] = useState<{ name?: string; email?: string }>({});
+  const [nameError, setNameError] = useState("");
+  const [profileError, setProfileError] = useState("");
+  const [profileSaving, setProfileSaving] = useState(false);
   const [profileSaved, flashProfile] = useFlash();
 
-  const saveProfile = (e: FormEvent) => {
+  const saveProfile = async (e: FormEvent) => {
     e.preventDefault();
-    const next: typeof profileErrors = {};
-    if (name.trim().length < 2) next.name = "Enter your full name.";
-    if (!/^\S+@\S+\.\S+$/.test(email)) next.email = "Enter a valid email address.";
-    setProfileErrors(next);
-    if (Object.keys(next).length === 0) flashProfile("Profile updated");
+    setProfileError("");
+    const trimmed = name.trim();
+    if (trimmed.length < 2) {
+      setNameError("Enter your full name.");
+      return;
+    }
+    setNameError("");
+    if (!user) return;
+
+    setProfileSaving(true);
+    const { data, error } = await supabase.from("profiles").update({ full_name: trimmed }).eq("id", user.id).select();
+    if (error || !data || data.length === 0) {
+      setProfileError(error?.message ?? "Couldn't save your profile.");
+      setProfileSaving(false);
+      return;
+    }
+    // Keep the name stored with the login in step, so the top bar updates too
+    await supabase.auth.updateUser({ data: { full_name: trimmed } });
+    setProfileSaving(false);
+    flashProfile("Profile updated");
   };
 
-  // Password
+  // ----- Password -----
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
   const [pwErrors, setPwErrors] = useState<{ current?: string; next?: string; confirm?: string }>({});
+  const [pwSaving, setPwSaving] = useState(false);
   const [pwSaved, flashPw] = useFlash();
 
-  const savePassword = (e: FormEvent) => {
+  const savePassword = async (e: FormEvent) => {
     e.preventDefault();
     const next: typeof pwErrors = {};
     if (!pw.current) next.current = "Enter your current password.";
     if (pw.next.length < 8) next.next = "Password must be at least 8 characters.";
     if (pw.confirm !== pw.next) next.confirm = "Passwords do not match.";
     setPwErrors(next);
-    if (Object.keys(next).length === 0) {
-      setPw({ current: "", next: "", confirm: "" });
-      flashPw("Password changed");
+    if (Object.keys(next).length || !user?.email) return;
+
+    setPwSaving(true);
+    // Check the current password by signing in with it
+    const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email, password: pw.current });
+    if (verifyError) {
+      setPwErrors({ current: "Current password is incorrect." });
+      setPwSaving(false);
+      return;
+    }
+    const { error } = await supabase.auth.updateUser({ password: pw.next });
+    setPwSaving(false);
+    if (error) {
+      setPwErrors({ next: error.message });
+      return;
+    }
+    setPw({ current: "", next: "", confirm: "" });
+    flashPw("Password changed");
+  };
+
+  // ----- Notifications (saved to the database as soon as you flip a switch) -----
+  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
+  const [notifyError, setNotifyError] = useState("");
+  const notify = { ...defaultNotifications, ...(profile?.notifications ?? {}), ...overrides };
+
+  const toggleNotify = async (key: string) => {
+    if (!user) return;
+    const value = !notify[key];
+    setNotifyError("");
+    setOverrides((o) => ({ ...o, [key]: value }));
+
+    const { data, error } = await supabase
+      .from("profiles")
+      .update({ notifications: { ...notify, [key]: value } })
+      .eq("id", user.id)
+      .select();
+    if (error || !data || data.length === 0) {
+      setOverrides((o) => ({ ...o, [key]: !value })); // put the switch back
+      setNotifyError(error?.message ?? "Couldn't save your preference.");
     }
   };
 
-  // Notifications (saved instantly when toggled)
-  const [notify, setNotify] = useState<Record<string, boolean>>({ signups: true, weekly: true, security: true, product: false });
-
-  // Danger zone
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  // ----- Danger zone -----
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
   const [loggedOut, flashLogout] = useFlash();
 
+  const logOutEverywhere = async () => {
+    setSigningOut(true);
+    setSignOutError("");
+    const { error } = await supabase.auth.signOut({ scope: "others" });
+    setSigningOut(false);
+    if (error) setSignOutError(error.message);
+    else flashLogout("Other sessions ended");
+  };
+
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteText, setDeleteText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  const closeDelete = () => {
+    if (deleting) return;
+    setConfirmDelete(false);
+    setDeleteText("");
+    setDeleteError("");
+  };
+
+  const deleteAccount = async () => {
+    setDeleting(true);
+    setDeleteError("");
+    const { error } = await supabase.rpc("delete_own_account");
+    if (error) {
+      setDeleteError(error.message);
+      setDeleting(false);
+      return;
+    }
+    await supabase.auth.signOut({ scope: "local" });
+    navigate("/signup");
+  };
+
   return (
-    <div className="max-w-3xl lg:ml-40">
+    <div className="mx-auto max-w-3xl">
       <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Settings</h1>
       <p className="mt-1 text-sm text-gray-600">Manage your account and preferences.</p>
 
@@ -142,24 +239,29 @@ function Settings() {
             </span>
             <div>
               <p className="font-semibold">{name || "Your name"}</p>
-              <div className="mt-1"><RoleBadge role={role}/></div>
+              <div className="mt-1"><RoleBadge role={role} /></div>
             </div>
           </div>
 
           <form onSubmit={saveProfile} noValidate className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Full name" error={profileErrors.name}>
+              <Field label="Full name" error={nameError}>
                 <input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
               </Field>
-              <Field label="Email" error={profileErrors.email}>
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+              <Field label="Email">
+                <input value={user?.email ?? ""} disabled className={inputClass} />
               </Field>
             </div>
             <Field label="Role">
               <input value={role} disabled className={inputClass} />
             </Field>
+            <p className="text-xs text-gray-500">Your email is your login, so it can't be changed here. Only an admin can change your role.</p>
+            <ErrorMessage text={profileError} />
             <div className="flex items-center gap-4">
-              <button type="submit" className={primaryButton}>Save changes</button>
+              <button type="submit" disabled={profileSaving} className={primaryButton}>
+                {profileSaving && <Loader2 size={16} className="animate-spin" />}
+                {profileSaving ? "Saving..." : "Save changes"}
+              </button>
               <SavedMessage text={profileSaved} />
             </div>
           </form>
@@ -174,7 +276,10 @@ function Settings() {
               <PasswordField label="Confirm new password" value={pw.confirm} onChange={(v) => setPw({ ...pw, confirm: v })} error={pwErrors.confirm} autoComplete="new-password" />
             </div>
             <div className="flex items-center gap-4">
-              <button type="submit" className={primaryButton}>Update password</button>
+              <button type="submit" disabled={pwSaving} className={primaryButton}>
+                {pwSaving && <Loader2 size={16} className="animate-spin" />}
+                {pwSaving ? "Updating..." : "Update password"}
+              </button>
               <SavedMessage text={pwSaved} />
             </div>
           </form>
@@ -189,10 +294,11 @@ function Settings() {
                   <p className="text-sm font-semibold">{o.label}</p>
                   <p className="text-xs text-gray-500">{o.description}</p>
                 </div>
-                <Switch checked={notify[o.key]} label={o.label} onChange={() => setNotify((n) => ({ ...n, [o.key]: !n[o.key] }))} />
+                <Switch checked={notify[o.key]} label={o.label} onChange={() => toggleNotify(o.key)} />
               </li>
             ))}
           </ul>
+          {notifyError && <div className="mt-4"><ErrorMessage text={notifyError} /></div>}
         </Card>
 
         {/* Danger zone */}
@@ -201,13 +307,18 @@ function Settings() {
           <div className="mt-4 divide-y divide-gray-100">
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
               <div>
-                <p className="text-sm font-semibold">Log out of all devices</p>
+                <p className="text-sm font-semibold">Log out of all other devices</p>
                 <p className="text-xs text-gray-500">End every active session except this one.</p>
+                {signOutError && <p className="mt-1 text-xs font-medium text-red-600">{signOutError}</p>}
               </div>
               <div className="flex items-center gap-3">
                 <SavedMessage text={loggedOut} />
-                <button onClick={() => flashLogout("Other sessions ended")} className="flex items-center gap-2 cursor-pointer rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-200">
-                  <LogOut size={16} /> Log out everywhere
+                <button
+                  onClick={logOutEverywhere}
+                  disabled={signingOut}
+                  className="flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {signingOut ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />} Log out everywhere
                 </button>
               </div>
             </div>
@@ -216,7 +327,7 @@ function Settings() {
                 <p className="text-sm font-semibold">Delete account</p>
                 <p className="text-xs text-gray-500">Permanently remove your account and all of its data.</p>
               </div>
-              <button onClick={() => setConfirmDelete(true)} className="flex items-center gap-2 cursor-pointer rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-100">
+              <button onClick={() => setConfirmDelete(true)} className="flex cursor-pointer items-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-100">
                 <Trash2 size={16} /> Delete account
               </button>
             </div>
@@ -225,19 +336,27 @@ function Settings() {
       </div>
 
       {confirmDelete && (
-        <Modal title="Delete account" onClose={() => setConfirmDelete(false)}>
-          <p className="text-sm text-gray-600">Are you sure? Your account and all of its data will be permanently removed. This can't be undone.</p>
+        <Modal title="Delete account" onClose={closeDelete}>
+          <p className="text-sm text-gray-600">
+            This permanently deletes your account and you won't be able to sign in again. This can't be undone.
+          </p>
+          <div className="mt-4">
+            <Field label='Type DELETE to confirm'>
+              <input value={deleteText} onChange={(e) => setDeleteText(e.target.value)} placeholder="DELETE" className={inputClass} />
+            </Field>
+          </div>
+          {deleteError && <div className="mt-4"><ErrorMessage text={deleteError} /></div>}
           <div className="mt-6 flex justify-end gap-3">
-            <button onClick={() => setConfirmDelete(false)} className="rounded-xl border cursor-pointer border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-200">
+            <button onClick={closeDelete} disabled={deleting} className="cursor-pointer rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-200 disabled:opacity-60">
               Cancel
             </button>
             <button
-              onClick={async () => {
-                await signOut();
-                navigate("/signup");
-              }}
-              className="rounded-xl cursor-pointer bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700">
-              Delete my account
+              onClick={deleteAccount}
+              disabled={deleting || deleteText !== "DELETE"}
+              className="flex cursor-pointer items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {deleting && <Loader2 size={16} className="animate-spin" />}
+              {deleting ? "Deleting..." : "Delete my account"}
             </button>
           </div>
         </Modal>

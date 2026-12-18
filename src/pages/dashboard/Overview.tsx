@@ -66,7 +66,7 @@ function Overview() {
   return (
     <div className="mx-auto max-w-7xl">
       <p className="text-sm text-gray-500">Hi, {firstName}</p>
-      <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{greeting()}! 👋</h1>
+      <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{greeting()}! </h1>
 
       {!loading && !error && (
         <p className="mt-2 flex items-center gap-2 text-sm text-gray-600">

@@ -1,5 +1,4 @@
 import { Link } from "react-router";
-import { ArrowRight } from "lucide-react";
 import { StatusBadge } from "./StatusBadge";
 import type { Status } from "../../types/user";
 
@@ -13,8 +12,8 @@ function RecentUsers({ users }: { users: RecentUser[] }) {
     <div className="rounded-2xl border border-gray-200 bg-white p-5">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold">Recent Users</h2>
-        <Link to="/dashboard/users" className="flex items-center gap-1 text-sm font-semibold text-blue-600 hover:underline">
-          View all <ArrowRight size={14} />
+        <Link to="/dashboard/users" className="flex items-center mr-2 gap-1 text-sm font-semibold text-blue-600 hover:underline">
+          View all 
         </Link>
       </div>
 

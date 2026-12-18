@@ -41,5 +41,6 @@ export type Profile = {
   email: string | null;
   role: Role;
   status: Status;
+  notifications: Record<string, boolean>;
   created_at: string;
 };

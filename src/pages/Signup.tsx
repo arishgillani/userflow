@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { AlertCircle, ArrowRight, Loader2, Lock, Mail, User } from "lucide-react";
+import { AlertCircle, Loader2, Lock, Mail, User } from "lucide-react";
 import AuthLayout from "../components/AuthLayout";
 import InputField from "../components/InputField";
 import { supabase } from "../lib/supabase";
@@ -120,7 +120,7 @@ function Signup() {
               type="checkbox"
               checked={terms}
               onChange={(e) => setTerms(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-blue-600"
+              className="mt-0.5 h-4 w-4 rounded cursor-pointer border-gray-300 accent-blue-600"
             />
             <span>
               I agree to the{" "}
@@ -142,7 +142,7 @@ function Signup() {
         <button
           type="submit"
           disabled={loading}
-          className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition-all hover:-translate-y-0.5 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0"
+          className="group flex w-full items-center justify-center gap-2 cursor-pointer rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition-all hover:-translate-y-0.5 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0"
         >
           {loading ? (
             <>
@@ -151,7 +151,6 @@ function Signup() {
           ) : (
             <>
               Create Account
-              <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
             </>
           )}
         </button>

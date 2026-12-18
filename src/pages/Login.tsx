@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { AlertCircle, ArrowRight, Loader2, Lock, Mail } from "lucide-react";
+import { AlertCircle, Loader2, Lock, Mail } from "lucide-react";
 import AuthLayout from "../components/AuthLayout";
 import InputField from "../components/InputField";
 import { supabase } from "../lib/supabase";
@@ -73,9 +73,9 @@ function Login() {
         />
 
         <div className="text-right text-sm">
-          <a href="#" className="font-semibold text-blue-600 hover:underline">
+          <Link to="/forgot-password" className="font-semibold text-blue-600 hover:underline">
             Forgot password?
-          </a>
+          </Link>
         </div>
 
         {wasSuspended && !formError && (
@@ -95,7 +95,7 @@ function Login() {
         <button
           type="submit"
           disabled={loading}
-          className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition-all hover:-translate-y-0.5 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0"
+          className="group flex w-full items-center justify-center gap-2 cursor-pointer rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition-all hover:-translate-y-0.5 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0"
         >
           {loading ? (
             <>
@@ -104,7 +104,6 @@ function Login() {
           ) : (
             <>
               Sign In
-              <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
             </>
           )}
         </button>

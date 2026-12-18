@@ -25,7 +25,7 @@ const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 const filterClass =
-  "rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100";
+  "rounded-xl border border-gray-200 cursor-pointer bg-white px-4 py-2.5 text-sm font-medium text-gray-700 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100";
 
 function Users() {
   const { user: me, profile } = useAuth();
@@ -304,7 +304,7 @@ function Users() {
             </p>
           )}
           <div className="mt-6 flex justify-end gap-3">
-            <button onClick={() => setToDelete(null)} disabled={deleting} className="cursor-pointer rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60">
+            <button onClick={() => setToDelete(null)} disabled={deleting} className="cursor-pointer rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-200 disabled:opacity-60">
               Cancel
             </button>
             <button onClick={confirmDelete} disabled={deleting} className="flex cursor-pointer items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">
