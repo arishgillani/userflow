@@ -75,7 +75,7 @@ function ForgotPassword() {
           <button
             type="submit"
             disabled={loading}
-            className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition-all hover:-translate-y-0.5 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0"
+            className="group flex w-full items-center justify-center gap-2 cursor-pointer rounded-2xl bg-blue-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition-all hover:-translate-y-0.5 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0"
           >
             {loading ? (
               <>
@@ -84,7 +84,6 @@ function ForgotPassword() {
             ) : (
               <>
                 Send reset link
-                <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
               </>
             )}
           </button>

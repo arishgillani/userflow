@@ -1,6 +1,5 @@
 import { Link } from "react-router";
 import {
-  ArrowRight,
   BarChart3,
   Check,
   ClipboardList,
@@ -75,7 +74,6 @@ function Home() {
               className="group inline-flex items-center gap-2 rounded-full bg-blue-600 px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition-all hover:-translate-y-0.5 hover:bg-blue-700"
             >
               Get Started
-              <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
             </Link>
             <a
               href="#features"
@@ -171,7 +169,7 @@ function Home() {
           {steps.map((s, i) => (
             <Reveal key={s.title} delay={i * 120}>
               <div className="h-full rounded-3xl border border-white/80 bg-white/70 p-7 backdrop-blur-xl">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-sky-400 text-sm font-bold text-white shadow-md shadow-blue-600/30">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-sky-600 text-sm font-bold text-white shadow-md shadow-blue-600/30">
                   {i + 1}
                 </span>
                 <h3 className="mt-5 text-lg font-bold">{s.title}</h3>
@@ -197,7 +195,6 @@ function Home() {
               className="group mt-8 inline-flex items-center gap-2 rounded-full bg-white px-8 py-3.5 text-sm font-semibold text-blue-700 shadow-lg transition-all hover:-translate-y-0.5"
             >
               Get Started Free
-              <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
             </Link>
           </div>
         </Reveal>

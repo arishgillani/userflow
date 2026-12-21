@@ -1,6 +1,6 @@
 import { useState, type ComponentType, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { AlertCircle, Bell, CheckCircle2, Eye, EyeOff, Loader2, Lock, LogOut, Trash2, User } from "lucide-react";
+import { AlertCircle, Bell, CheckCircle2, Eye, EyeOff, Loader2, Lock, Trash2, User } from "lucide-react";
 import Field, { inputClass } from "../../components/dashboard/Field";
 import Modal from "../../components/dashboard/Modal";
 import Switch from "../../components/dashboard/Switch";
@@ -187,18 +187,6 @@ function Settings() {
   };
 
   // ----- Danger zone -----
-  const [signingOut, setSigningOut] = useState(false);
-  const [signOutError, setSignOutError] = useState("");
-  const [loggedOut, flashLogout] = useFlash();
-
-  const logOutEverywhere = async () => {
-    setSigningOut(true);
-    setSignOutError("");
-    const { error } = await supabase.auth.signOut({ scope: "others" });
-    setSigningOut(false);
-    if (error) setSignOutError(error.message);
-    else flashLogout("Other sessions ended");
-  };
 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteText, setDeleteText] = useState("");
@@ -304,33 +292,14 @@ function Settings() {
         {/* Danger zone */}
         <section className="rounded-2xl border border-red-200 bg-white p-6">
           <h2 className="text-base font-bold text-red-600">Danger zone</h2>
-          <div className="mt-4 divide-y divide-gray-100">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
-              <div>
-                <p className="text-sm font-semibold">Log out of all other devices</p>
-                <p className="text-xs text-gray-500">End every active session except this one.</p>
-                {signOutError && <p className="mt-1 text-xs font-medium text-red-600">{signOutError}</p>}
-              </div>
-              <div className="flex items-center gap-3">
-                <SavedMessage text={loggedOut} />
-                <button
-                  onClick={logOutEverywhere}
-                  disabled={signingOut}
-                  className="flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {signingOut ? <Loader2 size={16} className="animate-spin" /> : <LogOut size={16} />} Log out everywhere
-                </button>
-              </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold">Delete account</p>
+              <p className="text-xs text-gray-500">Permanently remove your account and all of its data.</p>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
-              <div>
-                <p className="text-sm font-semibold">Delete account</p>
-                <p className="text-xs text-gray-500">Permanently remove your account and all of its data.</p>
-              </div>
-              <button onClick={() => setConfirmDelete(true)} className="flex cursor-pointer items-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-100">
-                <Trash2 size={16} /> Delete account
-              </button>
-            </div>
+            <button onClick={() => setConfirmDelete(true)} className="flex cursor-pointer items-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-100">
+              <Trash2 size={16} /> Delete account
+            </button>
           </div>
         </section>
       </div>

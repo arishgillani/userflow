@@ -9,7 +9,7 @@ const initials = (name: string) =>
 
 function RecentUsers({ users }: { users: RecentUser[] }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold">Recent Users</h2>
         <Link to="/dashboard/users" className="flex items-center mr-2 gap-1 text-sm font-semibold text-blue-600 hover:underline">
