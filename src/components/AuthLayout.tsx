@@ -2,8 +2,8 @@ import { Link } from "react-router";
 import { ShieldCheck, Users, ClipboardList } from "lucide-react";
 import type { ReactNode } from "react";
 import Navbar from "./Navbar";
-import userflowLogo from "../assets/userflow-logo.png";
-import cloudBackground from "../assets/cloud-background.png";
+import userflowLogo from "../assets/userflow-logo.webp";
+import cloudBackground from "../assets/cloud-background.webp";
 
 type AuthLayoutProps = {
   title: string;

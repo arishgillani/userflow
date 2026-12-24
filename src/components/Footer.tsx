@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import userflowLogo from "../assets/userflow-logo.png";
+import userflowLogo from "../assets/userflow-logo.webp";
 
 function Footer() {
   return (

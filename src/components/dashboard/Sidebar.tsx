@@ -1,6 +1,6 @@
 import { Link, NavLink, useNavigate } from "react-router";
 import { ClipboardList, LayoutDashboard, LogOut, Settings, ShieldCheck, Users, X } from "lucide-react";
-import userflowLogo from "../../assets/userflow-logo.png";
+import userflowLogo from "../../assets/userflow-logo.webp";
 import { useAuth } from "../../context/authContext";
 
 const items = [

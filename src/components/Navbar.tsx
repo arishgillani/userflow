@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Menu, X } from "lucide-react";
-import userflowLogo from "../assets/userflow-logo.png";
+import userflowLogo from "../assets/userflow-logo.webp";
 
 const links = [
   { label: "Home", to: "/" },

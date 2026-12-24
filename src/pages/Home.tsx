@@ -1,20 +1,10 @@
 import { Link } from "react-router";
-import {
-  BarChart3,
-  Check,
-  ClipboardList,
-  LockKeyhole,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  TrendingUp,
-  Users,
-} from "lucide-react";
+import {BarChart3, Check, ClipboardList, LockKeyhole, Search, ShieldCheck, TrendingUp, Users} from "lucide-react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import Reveal from "../components/Reveal";
-import cloudBackground from "../assets/cloud-background.png";
-import dashboardPreview from "../assets/dashboard-preview.png";
+import cloudBackground from "../assets/cloud-background.webp";
+import dashboardPreview from "../assets/dashboard-preview.webp";
 
 const features = [
   { icon: Users, title: "User Management", text: "Create, update, search, and manage users from one centralized dashboard." },
