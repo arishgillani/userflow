@@ -117,7 +117,7 @@ function Overview() {
             />
             <StatCard
               icon={CheckCircle2}
-              iconProps={{ fill: "currentColor", stroke: "white" }}
+              iconProps={{ fill: "currentColor", stroke: "rgba(255, 255, 255, 0.8)" }}
               label="Active Users"
               value={stats.active.toLocaleString()}
               note={`${stats.activeShare}% of all users`}

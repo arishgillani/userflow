@@ -1,8 +1,14 @@
-import { Menu } from "lucide-react";
+import { Menu, Moon, Sun } from "lucide-react";
 import { useAuth } from "../../context/authContext";
 import { displayName, initials } from "../../lib/userDisplay";
 
-function Topbar({ onMenu }: { onMenu: () => void }) {
+type TopbarProps = {
+  onMenu: () => void;
+  dark: boolean;
+  onToggleTheme: () => void;
+};
+
+function Topbar({ onMenu, dark, onToggleTheme }: TopbarProps) {
   const { user } = useAuth();
   const name = displayName(user);
 
@@ -13,8 +19,19 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
         <Menu size={22} />
       </button>
 
-      {/* Signed-in person */}
       <div className="ml-auto flex items-center gap-3">
+        {/* Dark mode toggle */}
+        <button
+          onClick={onToggleTheme}
+          aria-label="Dark mode"
+          aria-pressed={dark}
+          title={dark ? "Switch to light mode" : "Switch to dark mode"}
+          className="cursor-pointer rounded-full border border-gray-200 p-2.5 text-gray-600 transition hover:bg-gray-50"
+        >
+          {dark ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
+
+        {/* Signed-in person */}
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">{initials(name)}</span>
         <div className="hidden leading-tight sm:block">
           <p className="text-sm font-semibold">{name}</p>

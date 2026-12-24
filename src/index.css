@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --animate-float: float 6s ease-in-out infinite;
@@ -16,4 +18,98 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+}
+
+/* ---------- Dark theme (dashboard only) ---------- */
+:root {
+  --page: #ffffff;
+  --surface: #ffffff;
+  --chart-line: #063ffb;
+  --chart-pill: #063ffb;
+  --chart-fill: #e8effd;
+  --chart-grid: #eef2f7;
+  --chart-label: #475569;
+  --chart-ring: #ffffff;
+  --spark-blue: #e8effd;
+  --spark-green: #dcfce7;
+  --spark-purple: #ede9fe;
+}
+
+.dark {
+  color-scheme: dark;
+  --page: #0b1120;
+  --surface: #111a2e;
+
+  /* Chart colors */
+  --chart-line: #6b93ff;
+  --chart-pill: #3b63e6;
+  --chart-fill: #1a2a55;
+  --chart-grid: #1f2a44;
+  --chart-label: #94a3b8;
+  --chart-ring: #111a2e;
+  --spark-blue: #1a2a55;
+  --spark-green: #12301f;
+  --spark-purple: #2a1f55;
+
+  /* Greys and slates: the same classes, lighter text and darker surfaces */
+  --color-gray-50: #152038;
+  --color-gray-100: #1c2842;
+  --color-gray-200: #26324d;
+  --color-gray-300: #37445f;
+  --color-gray-400: #64748b;
+  --color-gray-500: #94a3b8;
+  --color-gray-600: #a3b1c6;
+  --color-gray-700: #cbd5e1;
+  --color-gray-800: #e2e8f0;
+  --color-gray-900: #f1f5f9;
+  --color-slate-50: #152038;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #a3b1c6;
+  --color-slate-700: #cbd5e1;
+  --color-slate-900: #f1f5f9;
+
+  /* Soft tinted backgrounds and their text */
+  --color-blue-50: #14234a;
+  --color-blue-100: #1d3a7a;
+  --color-blue-200: #1e3a78;
+  --color-green-50: #10301f;
+  --color-green-600: #4ade80;
+  --color-green-700: #86efac;
+  --color-red-50: #3b1219;
+  --color-red-100: #4a171f;
+  --color-red-200: #7f1d1d;
+  --color-amber-50: #3a2a0d;
+  --color-amber-600: #fbbf24;
+  --color-amber-700: #fcd34d;
+  --color-purple-50: #2a1b4d;
+  --color-purple-600: #a78bfa;
+  --color-purple-700: #c4b5fd;
+}
+
+/* White cards and panels become the dark surface */
+.dark .bg-white {
+  background-color: var(--surface);
+}
+
+/* Colours used for both text and solid backgrounds are changed for text only,
+   so blue and red buttons keep their normal look */
+.dark .text-blue-600,
+.dark .hover\:text-blue-600:hover {
+  color: #7aa2ff;
+}
+.dark .text-blue-700 {
+  color: #93b4ff;
+}
+.dark .text-red-600,
+.dark .hover\:text-red-600:hover {
+  color: #f87171;
+}
+.dark .text-red-700 {
+  color: #fca5a5;
+}
+.dark .text-\[\#0b3ff9\] {
+  color: #6b93ff;
+}
+.dark .text-\[\#6d3df5\] {
+  color: #a78bfa;
 }

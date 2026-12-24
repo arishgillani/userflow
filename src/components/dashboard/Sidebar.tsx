@@ -32,8 +32,20 @@ function Sidebar({ open, onClose }: SidebarProps) {
           }`}
       >
         <div className="flex items-center justify-between px-2 pt-2">
-          <Link to="/dashboard" className="h-10 overflow-hidden">
-            <img src={userflowLogo} alt="UserFlow" className="h-11 w-auto" />
+          <Link to="/dashboard" className="relative h-10 overflow-hidden">
+            <img
+              src={userflowLogo}
+              alt="UserFlow"
+              className="h-11 w-auto"
+            />
+
+            <img
+              src={userflowLogo}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 hidden h-11 w-auto brightness-0 invert dark:block"
+              style={{ clipPath: "inset(0 33.9% 0 36%)" }}
+            />
           </Link>
           <button onClick={onClose} aria-label="Close menu" className="rounded-full p-2 text-gray-500 hover:bg-gray-100 lg:hidden">
             <X size={20} />

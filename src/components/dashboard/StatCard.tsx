@@ -3,9 +3,9 @@ import { TrendingDown, TrendingUp } from "lucide-react";
 import { Sparkline } from "./Charts";
 
 const colors = {
-  blue: { text: "text-[#0b3ff9]", fill: "#e8effd" },
-  green: { text: "text-[#22c55e]", fill: "#dcfce7" },
-  purple: { text: "text-[#6d3df5]", fill: "#ede9fe" },
+  blue: { text: "text-[#0b3ff9]", fill: "var(--spark-blue)" },
+  green: { text: "text-[#22c55e]", fill: "var(--spark-green)" },
+  purple: { text: "text-[#6d3df5]", fill: "var(--spark-purple)" },
 };
 
 type IconProps = { size?: number; className?: string; fill?: string; stroke?: string };

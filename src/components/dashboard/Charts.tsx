@@ -2,10 +2,15 @@ import { useState } from "react";
 
 type Point = { label: string; value: number };
 
-const LINE = "#063ffb"; // line, dot and tooltip
-const FILL = "#e8effd"; // area under the line
-const GRID = "#eef2f7"; // gridlines
-const LABEL = "#475569"; // axis text
+// Colours come from CSS variables (see index.css), so they switch with the theme
+const style = {
+  line: { stroke: "var(--chart-line)" },
+  pill: { fill: "var(--chart-pill)" },
+  area: { fill: "var(--chart-fill)" },
+  grid: { stroke: "var(--chart-grid)" },
+  label: { fill: "var(--chart-label)" },
+  dot: { fill: "var(--chart-line)", stroke: "var(--chart-ring)" },
+};
 
 // Turns a list of [x, y] points into a smooth SVG curve.
 function smooth(pts: [number, number][]) {
@@ -30,7 +35,7 @@ const formatTick = (v: number) => (v >= 1000 ? `${v / 1000}k` : String(v));
 
 type SparklineProps = { data: number[]; className?: string; fill?: string };
 
-export function Sparkline({ data, className = "text-blue-600", fill = FILL }: SparklineProps) {
+export function Sparkline({ data, className = "text-blue-600", fill = "var(--chart-fill)" }: SparklineProps) {
   const w = 160, h = 56, pad = 6;
   const min = Math.min(...data), max = Math.max(...data);
   const pts: [number, number][] = data.map((v, i) => [
@@ -40,12 +45,12 @@ export function Sparkline({ data, className = "text-blue-600", fill = FILL }: Sp
   const line = smooth(pts);
   return (
     <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className={`h-14 w-36 shrink-0 sm:w-40 ${className}`} aria-hidden>
-      <path d={`${line} L${w},${h} L0,${h} Z`} fill={fill} />
+      <path d={`${line} L${w},${h} L0,${h} Z`} style={{ fill }} />
       <path
         d={line}
         fill="none"
         stroke="currentColor"
-        strokeWidth={2}
+        strokeWidth={2.5}
         strokeLinecap="round"
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
@@ -77,26 +82,26 @@ export function GrowthChart({ data }: { data: Point[] }) {
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="User growth chart">
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={L} x2={W} y1={y(t)} y2={y(t)} stroke={GRID} />
-          <text x={L - 12} y={y(t) + 5} textAnchor="end" fontSize="12" fill={LABEL}>
+          <line x1={L} x2={W} y1={y(t)} y2={y(t)} style={style.grid} />
+          <text x={L - 12} y={y(t) + 5} textAnchor="end" fontSize="14" style={style.label}>
             {formatTick(t)}
           </text>
         </g>
       ))}
 
-      <path d={`${line} L${x(data.length - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill={FILL} />
-      <path d={line} fill="none" stroke={LINE} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={`${line} L${x(data.length - 1)},${y(0)} L${x(0)},${y(0)} Z`} style={style.area} />
+      <path d={line} fill="none" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" style={style.line} />
 
       {data.map((d, i) => (
-        <text key={`${d.label}-${i}`} x={x(i)} y={H - 10} textAnchor="middle" fontSize="12" fill={LABEL}>
+        <text key={`${d.label}-${i}`} x={x(i)} y={H - 10} textAnchor="middle" fontSize="14" style={style.label}>
           {d.label}
         </text>
       ))}
 
       {/* Active point + tooltip */}
-      <line x1={x(active)} x2={x(active)} y1={y(data[active].value)} y2={y(0)} stroke={LINE} strokeWidth={1.5} strokeDasharray="4 4" />
-      <circle cx={x(active)} cy={y(data[active].value)} r={7} fill={LINE} stroke="#fff" strokeWidth={3} />
-      <rect x={tipX} y={y(data[active].value) - 42} width={tipW} height={28} rx={9} fill={LINE} />
+      <line x1={x(active)} x2={x(active)} y1={y(data[active].value)} y2={y(0)} strokeWidth={1.5} strokeDasharray="4 4" style={style.line} />
+      <circle cx={x(active)} cy={y(data[active].value)} r={7} strokeWidth={3} style={style.dot} />
+      <rect x={tipX} y={y(data[active].value) - 42} width={tipW} height={28} rx={9} style={style.pill} />
       <text x={tipX + tipW / 2} y={y(data[active].value) - 23} textAnchor="middle" fontSize="14" fontWeight="700" fill="#fff">
         {data[active].value.toLocaleString()}
       </text>
