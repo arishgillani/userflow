@@ -26,20 +26,26 @@ const highlights = ["Role-based access", "Activity tracking", "Clean dashboard"]
 function Home() {
   return (
     <main
-      id="top"
-      className="min-h-screen overflow-x-clip bg-cover bg-top bg-no-repeat bg-fixed text-gray-900"
-      style={{
-        backgroundImage: `
-          linear-gradient(
-            to bottom,
-            rgba(255,255,255,0.12),
-            rgba(255,255,255,0.08)
-          ),
-          url(${cloudBackground})
-        `,
-      }}
-    >
-      <Navbar />
+  id="top"
+  className="relative isolate min-h-screen overflow-x-clip bg-sky-200 text-gray-900"
+>
+  {/* Fixed cloud background */}
+  <div
+    aria-hidden="true"
+    className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh min-h-screen bg-cover bg-top bg-no-repeat"
+    style={{
+      backgroundImage: `
+        linear-gradient(
+          to bottom,
+          rgba(255,255,255,0.12),
+          rgba(255,255,255,0.08)
+        ),
+        url(${cloudBackground})
+      `,
+    }}
+  />
+
+  <Navbar />
 
       {/* Hero */}
       <section className="relative px-6 pt-10 text-center sm:pt-5">
